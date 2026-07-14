@@ -1,0 +1,160 @@
+{
+  "app_name": "Kerala Best Places",
+  "personality": "3 Editorial Mobile LIGHT",
+  "personality_one_liner": "A curated, magazine-like travel experience that lets Kerala's lush imagery shine through clean serif typography and generous paper-white breathing room.",
+  "color": {
+    "surface": "#FAF9F6",
+    "onSurface": "#1C1C1A",
+    "surfaceSecondary": "#F2EFE9",
+    "onSurfaceSecondary": "#3A3A38",
+    "surfaceTertiary": "#E8E4DB",
+    "onSurfaceTertiary": "#4F4F4D",
+    "surfaceInverse": "#1C1C1A",
+    "onSurfaceInverse": "#FAF9F6",
+    "brand": "#325240",
+    "brandPrimary": "#325240",
+    "onBrandPrimary": "#FFFFFF",
+    "brandSecondary": "#B26A42",
+    "onBrandSecondary": "#FFFFFF",
+    "brandTertiary": "#DCE5E0",
+    "onBrandTertiary": "#1B3326",
+    "success": "#4A7856",
+    "onSuccess": "#FFFFFF",
+    "warning": "#D49A44",
+    "onWarning": "#1C1C1A",
+    "error": "#A34D41",
+    "onError": "#FFFFFF",
+    "info": "#4A6C78",
+    "onInfo": "#FFFFFF",
+    "border": "#E8E4DB",
+    "borderStrong": "#1C1C1A",
+    "divider": "#E8E4DB"
+  },
+  "typography": {
+    "displayFontFamily": "Playfair Display",
+    "textFontFamily": "Plus Jakarta Sans",
+    "scale": {
+      "sm": 12,
+      "base": 14,
+      "lg": 16,
+      "xl": 20,
+      "2xl": 24
+    }
+  },
+  "spacing": {
+    "rule": "Use generous magazine-like margins. Sections should breathe. Images should bleed to edges where appropriate, or have strict alignment.",
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "2xl": 32,
+    "3xl": 48
+  },
+  "radius_tokens": {
+    "sm": 0,
+    "md": 4,
+    "lg": 8,
+    "pill": 999
+  },
+  "shadow_tier": "0",
+  "navigation": "bottom_tabs",
+  "icon_set": "Feather",
+  "glassmorphism": {
+    "enabled": false,
+    "do's": [
+      "Avoid blur to keep the editorial, print-like matte finish."
+    ],
+    "dont's": [
+      "No frosted glass or heavy blur layers anywhere."
+    ]
+  },
+  "platform_libraries": {
+    "glass": {
+      "ios": "expo-glass-effect",
+      "android": "expo-blur",
+      "low_end_android_fallback": "solid surfaceSecondary"
+    },
+    "image": "expo-image",
+    "blur": "expo-blur",
+    "bottom_sheet": "@gorhom/bottom-sheet",
+    "animation": "react-native-reanimated",
+    "gesture": "react-native-gesture-handler"
+  },
+  "screens": [
+    {
+      "name": "Home / Explore",
+      "purpose": "A visually stunning discovery feed blending curated hero destinations and quick-access categories.",
+      "states": {
+        "loading": "Centered minimalist spinner with 'Curating journeys...'",
+        "empty": "N/A - Home is static/curated content.",
+        "error": "Message 'Unable to load destinations' with a simple textual Retry button."
+      },
+      "layout": "Header: Large serif 'Explore Kerala'. Below it: a horizontal scroll of category chips ('Beaches', 'Hill Stations'). Hero Section: Full-bleed large card (width: 100%) featuring an immersive photo of Munnar with a top-to-bottom gradient scrim and a serif title layered over it. Followed by a 2-col masonry or list grid for other popular spots."
+    },
+    {
+      "name": "Destination Detail",
+      "purpose": "Immersive storytelling page acting as a travel guide for a single location.",
+      "states": {
+        "loading": "Skeleton blocks matching the text layout, with a solid surfaceSecondary block for the hero image.",
+        "empty": "Message 'Destination not found' with a back button.",
+        "error": "Message 'Failed to load details' with a Retry button."
+      },
+      "layout": "Full-bleed hero image at the top (no safe area padding for the image itself) overlaid with back button and share icon. A dark gradient scrim at the bottom of the image supports the large Serif destination title. Below image: A scrollable highlights row (small round images + text). Body text in sans-serif with ample line height. Fixed 'Save to Favorites' or 'View Stays' action bar sticky at the bottom."
+    },
+    {
+      "name": "Favorites / Saved",
+      "purpose": "A calm, gallery-like archive of the user's bookmarked destinations.",
+      "states": {
+        "loading": "Spinner.",
+        "empty": "Illustration/Image of an empty Kerala boat or beach, text 'No saved journeys yet. Start exploring.'",
+        "error": "Standard error prompt."
+      },
+      "layout": "Standard header 'Saved Destinations'. Single column vertical list of wide cards. Each card uses 'surfaceSecondary' as background or a full image with text overlay, separated by generous 'xl' spacing."
+    },
+    {
+      "name": "Search",
+      "purpose": "Utilitarian yet elegant lookup for specific places, blending conversational prompt and recent searches.",
+      "states": {
+        "loading": "Spinner below search bar.",
+        "empty": "State before searching: shows 'Trending Destinations' chips.",
+        "error": "Text 'Could not fetch results'."
+      },
+      "layout": "Prominent search input (surfaceTertiary bg) with 'Where to?' placeholder. List of recent searches below. As user types, unstyled list rows (text + chevron) appear."
+    }
+  ],
+  "images": {
+    "hero_munnar": {
+      "url": "https://images.unsplash.com/photo-1627370778723-4d26700cd972",
+      "alt": "Lush green tea gardens of Munnar, Kerala"
+    },
+    "category_backwaters": {
+      "url": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944",
+      "alt": "Traditional houseboat navigating the Alleppey backwaters"
+    },
+    "category_beaches": {
+      "url": "https://images.unsplash.com/photo-1672060519409-8b4f23f52297",
+      "alt": "Sunset over Varkala beach in Kerala"
+    },
+    "category_heritage": {
+      "url": "https://images.unsplash.com/photo-1590123732197-e7079d2ceb89",
+      "alt": "Iconic Chinese fishing nets in Kochi at sunset"
+    },
+    "category_wildlife": {
+      "url": "https://images.unsplash.com/photo-1558971499-9b0683596aa2",
+      "alt": "An elephant walking near trees in Kerala"
+    },
+    "category_hill_stations": {
+      "url": "https://images.pexels.com/photos/13431339/pexels-photo-13431339.jpeg",
+      "alt": "Scenic mountain view in Wayanad, Kerala with rain clouds"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Follow '3 Editorial Mobile LIGHT' strictly: Zero shadows, sharp corners or very slight radii (0-8px max). Generous typography sizing with Playfair Display for headings and Plus Jakarta Sans for body.",
+    "Do NOT use any blue, purple, or indigo. The primary brand color is Monsoon Green (#325240) and accents are spice tones (#B26A42). Default text is dark gray/near-black.",
+    "For images with text overlay (like the Hero Home card or Destination Detail top image), apply a strict vertical gradient scrim: transparent -> 20% surfaceInverse -> 70%+ surfaceInverse at the bottom, so white text is perfectly readable.",
+    "Ensure 'Favorites' empty state features a proper image alongside the text, not just an icon.",
+    "Use solid white/cream backgrounds instead of glassmorphism; this fits the magazine-print editorial style.",
+    "Bottom Action Bars (e.g., 'Save Destination') must be sticky and sit above the home indicator, backed by a solid surface color to obscure scrolling content."
+  ]
+}
