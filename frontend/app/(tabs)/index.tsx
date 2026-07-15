@@ -97,6 +97,9 @@ export default function ExploreScreen() {
           <Text style={styles.subtitle}>
             Curated journeys through backwaters, hill stations, temples and shores.
           </Text>
+          <Text style={styles.byline} testID="explore-byline">
+            Curated &amp; built by Pradeep Kumar
+          </Text>
         </View>
 
         {/* Categories chips */}
@@ -253,6 +256,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     lineHeight: 22,
     maxWidth: '90%',
+  },
+  byline: {
+    fontFamily: fonts.display,
+    fontStyle: 'italic',
+    fontSize: fontSize.sm,
+    color: colors.brandSecondary,
+    marginTop: spacing.md,
   },
   chipRowWrapper: {
     height: 56,

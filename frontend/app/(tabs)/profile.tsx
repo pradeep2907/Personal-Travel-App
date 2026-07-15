@@ -223,6 +223,12 @@ export default function ProfileScreen() {
             God&apos;s Own Country — from Munnar&apos;s tea gardens to Bekal&apos;s coastal fort. Craft
             AI itineraries, save your favorites, and explore the map.
           </Text>
+
+          <View style={styles.creditsBox} testID="credits-block">
+            <Text style={styles.creditsLabel}>DESIGNED &amp; BUILT BY</Text>
+            <Text style={styles.creditsName}>Pradeep Kumar</Text>
+            <Text style={styles.creditsSub}>© {new Date().getFullYear()} · All rights reserved</Text>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -322,5 +328,22 @@ const styles = StyleSheet.create({
   aboutText: {
     fontFamily: fonts.text, fontSize: fontSize.sm, color: colors.onSurfaceSecondary,
     lineHeight: 20,
+  },
+  creditsBox: {
+    marginTop: spacing.xxl,
+    paddingTop: spacing.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    alignItems: 'center',
+  },
+  creditsLabel: {
+    fontFamily: fonts.text, fontSize: fontSize.xs, letterSpacing: 2,
+    color: colors.brandSecondary, fontWeight: '600', marginBottom: spacing.sm,
+  },
+  creditsName: {
+    fontFamily: fonts.display, fontSize: fontSize.xl, color: colors.onSurface,
+  },
+  creditsSub: {
+    fontFamily: fonts.text, fontSize: fontSize.xs, color: colors.muted, marginTop: spacing.xs,
   },
 });
