@@ -15,6 +15,14 @@ export type Destination = {
   things_to_do: string[];
   how_to_reach: string;
   rating: number;
+  latitude: number;
+  longitude: number;
+  booking_links: {
+    booking?: string;
+    airbnb?: string;
+    makemytrip?: string;
+    houseboat?: string;
+  };
 };
 
 export type Category = {
@@ -24,9 +32,33 @@ export type Category = {
   count: number;
 };
 
-async function request<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE_URL}/api${path}`);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+export type User = {
+  user_id: string;
+  email: string;
+  name: string;
+  picture?: string | null;
+};
+
+export type ItineraryRequest = {
+  days: number;
+  interests: string[];
+  travel_style: 'relaxed' | 'balanced' | 'adventurous';
+  budget: 'budget' | 'mid-range' | 'luxury';
+  starting_city: string;
+  travelers: number;
+};
+
+async function request<T>(path: string, init?: RequestInit & { token?: string | null }): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+  if (init?.token) headers['Authorization'] = `Bearer ${init.token}`;
+  const res = await fetch(`${BASE_URL}/api${path}`, { ...init, headers });
+  if (!res.ok) {
+    const err = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status}: ${err.slice(0, 200)}`);
+  }
   return res.json();
 }
 
@@ -41,4 +73,39 @@ export const api = {
   destination: (id: string) => request<Destination>(`/destinations/${id}`),
   categories: () => request<Category[]>('/categories'),
   featured: () => request<Destination[]>('/featured'),
+
+  // Auth
+  authSession: (session_id: string) =>
+    request<{ session_token: string; user: User }>('/auth/session', {
+      method: 'POST',
+      body: JSON.stringify({ session_id }),
+    }),
+  me: (token: string) => request<User>('/auth/me', { token }),
+  logout: (token: string) => request<{ ok: true }>('/auth/logout', { method: 'POST', token }),
+
+  // Favorites (server-synced)
+  favorites: (token: string) => request<{ favorites: string[] }>('/favorites', { token }),
+  addFavorite: (token: string, destination_id: string) =>
+    request<{ ok: true }>('/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ destination_id }),
+      token,
+    }),
+  removeFavorite: (token: string, destination_id: string) =>
+    request<{ ok: true }>(`/favorites/${destination_id}`, { method: 'DELETE', token }),
+  syncFavorites: (token: string, favorites: string[]) =>
+    request<{ favorites: string[] }>('/favorites/sync', {
+      method: 'POST',
+      body: JSON.stringify({ favorites }),
+      token,
+    }),
+
+  // AI Itinerary
+  itinerary: (req: ItineraryRequest) =>
+    request<{ itinerary: string; days: number; session_id: string }>('/itinerary', {
+      method: 'POST',
+      body: JSON.stringify(req),
+    }),
 };
+
+export const BACKEND_URL = BASE_URL;

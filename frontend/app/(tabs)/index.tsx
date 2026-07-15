@@ -83,7 +83,16 @@ export default function ExploreScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.overline}>KERALA · GOD&apos;S OWN COUNTRY</Text>
+          <View style={styles.headerTopRow}>
+            <Text style={styles.overline}>KERALA · GOD&apos;S OWN COUNTRY</Text>
+            <Pressable
+              onPress={() => router.push('/(tabs)/search')}
+              hitSlop={12}
+              testID="header-search-icon"
+            >
+              <Feather name="search" size={22} color={colors.onSurface} />
+            </Pressable>
+          </View>
           <Text style={styles.title}>Explore{'\n'}Kerala.</Text>
           <Text style={styles.subtitle}>
             Curated journeys through backwaters, hill stations, temples and shores.
@@ -217,13 +226,18 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.lg,
   },
+  headerTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.md,
+  },
   overline: {
     fontFamily: fonts.text,
     fontSize: fontSize.xs,
     letterSpacing: 2,
     color: colors.brandSecondary,
     fontWeight: '600',
-    marginBottom: spacing.md,
   },
   title: {
     fontFamily: fonts.display,

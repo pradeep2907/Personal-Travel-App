@@ -11,7 +11,7 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 68,
+          height: 70,
           paddingBottom: 10,
           paddingTop: 8,
         },
@@ -19,7 +19,7 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: {
           fontFamily: fonts.text,
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '500',
           letterSpacing: 0.3,
         },
@@ -33,10 +33,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="search"
+        name="plan"
         options={{
-          title: 'Search',
-          tabBarIcon: ({ color, size }) => <Feather name="search" size={size} color={color} />,
+          title: 'Plan',
+          tabBarIcon: ({ color, size }) => <Feather name="edit-3" size={size} color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="map"
+        options={{
+          title: 'Map',
+          tabBarIcon: ({ color, size }) => <Feather name="map" size={size} color={color} />,
         }}
       />
       <Tabs.Screen
@@ -46,6 +53,15 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Feather name="bookmark" size={size} color={color} />,
         }}
       />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarIcon: ({ color, size }) => <Feather name="user" size={size} color={color} />,
+        }}
+      />
+      {/* Hide search from tabs — accessed via header icon on Explore */}
+      <Tabs.Screen name="search" options={{ href: null }} />
     </Tabs>
   );
 }

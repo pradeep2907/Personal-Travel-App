@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,14 +18,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { colors, fonts, fontSize, spacing } from '@/src/theme';
 import { api, Destination } from '@/src/api';
-import { useFavorites } from '@/src/hooks/use-favorites';
+import { useAuth } from '@/src/auth-context';
+import DestinationMap from '@/src/components/destination-map';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
 export default function DestinationDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { isFavorite, toggle } = useFavorites();
+  const { isFavorite, toggleFavorite } = useAuth();
 
   const [dest, setDest] = useState<Destination | null>(null);
   const [loading, setLoading] = useState(true);
@@ -43,6 +46,11 @@ export default function DestinationDetail() {
     })();
     return () => { mounted = false; };
   }, [id]);
+
+  const openLink = (url?: string) => {
+    if (!url) return;
+    Linking.openURL(url).catch(() => {});
+  };
 
   if (loading) {
     return (
@@ -82,8 +90,8 @@ export default function DestinationDetail() {
               <Pressable onPress={() => router.back()} style={styles.iconBtn} testID="detail-back">
                 <Feather name="chevron-left" size={22} color={colors.onSurfaceInverse} />
               </Pressable>
-              <Pressable onPress={() => toggle(dest.id)} style={styles.iconBtn} testID="detail-bookmark">
-                <Feather name={saved ? 'bookmark' : 'bookmark'} size={20} color={saved ? colors.brandSecondary : colors.onSurfaceInverse} />
+              <Pressable onPress={() => toggleFavorite(dest.id)} style={styles.iconBtn} testID="detail-bookmark">
+                <Feather name="bookmark" size={20} color={saved ? colors.brandSecondary : colors.onSurfaceInverse} />
               </Pressable>
             </View>
           </SafeAreaView>
@@ -104,12 +112,10 @@ export default function DestinationDetail() {
           <MetaItem icon="clock" label="Duration" value={dest.duration} />
         </View>
 
-        {/* About */}
         <Section kicker="ABOUT">
           <Text style={styles.body}>{dest.description}</Text>
         </Section>
 
-        {/* Highlights */}
         <Section kicker="HIGHLIGHTS">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.highlightRow}>
             {dest.highlights.map((h, i) => (
@@ -120,7 +126,6 @@ export default function DestinationDetail() {
           </ScrollView>
         </Section>
 
-        {/* Gallery */}
         {dest.gallery.length > 0 && (
           <Section kicker="GALLERY">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.gallery}>
@@ -131,7 +136,6 @@ export default function DestinationDetail() {
           </Section>
         )}
 
-        {/* Things to do */}
         <Section kicker="THINGS TO DO">
           <View style={styles.thingsList}>
             {dest.things_to_do.map((t, i) => (
@@ -143,12 +147,74 @@ export default function DestinationDetail() {
           </View>
         </Section>
 
-        {/* How to reach */}
+        {/* Mini-map */}
+        <Section kicker="ON THE MAP">
+          <View style={styles.mapWrap}>
+            <DestinationMap
+              points={[{ id: dest.id, latitude: dest.latitude, longitude: dest.longitude, name: dest.name }]}
+              initialRegion={{
+                latitude: dest.latitude,
+                longitude: dest.longitude,
+                latitudeDelta: 0.15,
+                longitudeDelta: 0.15,
+              }}
+              interactive
+            />
+          </View>
+          <Pressable
+            style={styles.mapLink}
+            onPress={() => openLink(
+              Platform.select({
+                ios: `http://maps.apple.com/?ll=${dest.latitude},${dest.longitude}&q=${encodeURIComponent(dest.name)}`,
+                default: `https://www.google.com/maps/search/?api=1&query=${dest.latitude},${dest.longitude}`,
+              })
+            )}
+            testID="open-in-maps"
+          >
+            <Feather name="external-link" size={14} color={colors.brand} />
+            <Text style={styles.mapLinkText}>Open in Maps</Text>
+          </Pressable>
+        </Section>
+
+        {/* Book a stay */}
+        <Section kicker="BOOK A STAY">
+          <Text style={styles.bodySmall}>Popular platforms for hotels, resorts and houseboats in {dest.name}.</Text>
+          <View style={styles.bookingCol}>
+            <BookingRow
+              icon="home"
+              title="Booking.com"
+              subtitle="Hotels & resorts"
+              onPress={() => openLink(dest.booking_links?.booking)}
+              testID="book-booking"
+            />
+            <BookingRow
+              icon="anchor"
+              title="Houseboats"
+              subtitle="Kettuvallam cruises"
+              onPress={() => openLink(dest.booking_links?.houseboat)}
+              testID="book-houseboat"
+            />
+            <BookingRow
+              icon="map-pin"
+              title="Airbnb"
+              subtitle="Homestays & villas"
+              onPress={() => openLink(dest.booking_links?.airbnb)}
+              testID="book-airbnb"
+            />
+            <BookingRow
+              icon="briefcase"
+              title="MakeMyTrip"
+              subtitle="Packages & deals"
+              onPress={() => openLink(dest.booking_links?.makemytrip)}
+              testID="book-makemytrip"
+            />
+          </View>
+        </Section>
+
         <Section kicker="HOW TO REACH">
           <Text style={styles.body}>{dest.how_to_reach}</Text>
         </Section>
 
-        {/* Best time */}
         <Section kicker="BEST TIME TO VISIT">
           <Text style={styles.body}>{dest.best_time}</Text>
         </Section>
@@ -158,7 +224,7 @@ export default function DestinationDetail() {
       <SafeAreaView edges={['bottom']} style={styles.actionBarWrap}>
         <View style={styles.actionBar}>
           <Pressable
-            onPress={() => toggle(dest.id)}
+            onPress={() => toggleFavorite(dest.id)}
             style={[styles.actionBtn, saved ? styles.actionBtnSecondary : styles.actionBtnPrimary]}
             testID="save-action-btn"
           >
@@ -196,6 +262,23 @@ function MetaItem({ icon, label, value }: { icon: any; label: string; value: str
   );
 }
 
+function BookingRow({
+  icon, title, subtitle, onPress, testID,
+}: { icon: any; title: string; subtitle: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable style={styles.bookingRow} onPress={onPress} testID={testID}>
+      <View style={styles.bookingIcon}>
+        <Feather name={icon} size={16} color={colors.brand} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.bookingTitle}>{title}</Text>
+        <Text style={styles.bookingSubtitle}>{subtitle}</Text>
+      </View>
+      <Feather name="external-link" size={16} color={colors.muted} />
+    </Pressable>
+  );
+}
+
 const HERO_H = 460;
 
 const styles = StyleSheet.create({
@@ -205,7 +288,7 @@ const styles = StyleSheet.create({
   errorText: { fontFamily: fonts.text, color: colors.error, fontSize: fontSize.base },
   retryText: { fontFamily: fonts.text, color: colors.brand, fontSize: fontSize.base, fontWeight: '600' },
 
-  scrollContent: { paddingBottom: 120 },
+  scrollContent: { paddingBottom: 130 },
   heroWrap: { width: SCREEN_W, height: HERO_H, backgroundColor: colors.surfaceInverse },
   hero: { ...StyleSheet.absoluteFillObject },
   heroSafe: { position: 'absolute', top: 0, left: 0, right: 0 },
@@ -216,51 +299,26 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
   },
   iconBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 42, height: 42, borderRadius: 21,
     backgroundColor: 'rgba(28,28,26,0.45)',
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: 'center', alignItems: 'center',
   },
-  heroText: {
-    position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
-    bottom: spacing.xl,
-  },
+  heroText: { position: 'absolute', left: spacing.xl, right: spacing.xl, bottom: spacing.xl },
   heroKicker: {
-    fontFamily: fonts.text,
-    fontSize: fontSize.xs,
-    letterSpacing: 2,
-    color: colors.onSurfaceInverse,
-    opacity: 0.9,
-    fontWeight: '600',
-    marginBottom: spacing.sm,
+    fontFamily: fonts.text, fontSize: fontSize.xs, letterSpacing: 2,
+    color: colors.onSurfaceInverse, opacity: 0.9, fontWeight: '600', marginBottom: spacing.sm,
   },
   heroTitle: {
-    fontFamily: fonts.display,
-    fontSize: 44,
-    lineHeight: 46,
-    color: colors.onSurfaceInverse,
+    fontFamily: fonts.display, fontSize: 44, lineHeight: 46, color: colors.onSurfaceInverse,
   },
   heroTagline: {
-    fontFamily: fonts.display,
-    fontStyle: 'italic',
-    fontSize: fontSize.lg,
-    color: colors.onSurfaceInverse,
-    opacity: 0.9,
-    marginTop: spacing.sm,
+    fontFamily: fonts.display, fontStyle: 'italic', fontSize: fontSize.lg,
+    color: colors.onSurfaceInverse, opacity: 0.9, marginTop: spacing.sm,
   },
 
   metaRow: {
-    flexDirection: 'row',
-    marginHorizontal: spacing.xl,
-    marginTop: spacing.xl,
-    paddingVertical: spacing.lg,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: colors.border,
+    flexDirection: 'row', marginHorizontal: spacing.xl, marginTop: spacing.xl,
+    paddingVertical: spacing.lg, borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.border,
   },
   metaItem: { flex: 1, alignItems: 'center', gap: spacing.xs },
   metaValue: { fontFamily: fonts.display, fontSize: fontSize.xl, color: colors.onSurface },
@@ -269,73 +327,61 @@ const styles = StyleSheet.create({
 
   section: { paddingHorizontal: spacing.xl, marginTop: spacing.xxxl },
   sectionKicker: {
-    fontFamily: fonts.text,
-    fontSize: fontSize.xs,
-    letterSpacing: 2,
-    color: colors.brandSecondary,
-    fontWeight: '600',
-    marginBottom: spacing.lg,
+    fontFamily: fonts.text, fontSize: fontSize.xs, letterSpacing: 2,
+    color: colors.brandSecondary, fontWeight: '600', marginBottom: spacing.lg,
   },
-  body: {
-    fontFamily: fonts.text,
-    fontSize: fontSize.lg,
-    color: colors.onSurfaceSecondary,
-    lineHeight: 26,
+  body: { fontFamily: fonts.text, fontSize: fontSize.lg, color: colors.onSurfaceSecondary, lineHeight: 26 },
+  bodySmall: {
+    fontFamily: fonts.text, fontSize: fontSize.base, color: colors.onSurfaceSecondary,
+    marginBottom: spacing.lg, lineHeight: 22,
   },
 
   highlightRow: { gap: spacing.sm, paddingRight: spacing.xl },
   highlightChip: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.brand,
-    backgroundColor: colors.brandTertiary,
+    paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
+    borderWidth: 1, borderColor: colors.brand, backgroundColor: colors.brandTertiary,
   },
-  highlightText: {
-    fontFamily: fonts.text,
-    color: colors.onBrandTertiary,
-    fontSize: fontSize.sm,
-    fontWeight: '500',
-  },
+  highlightText: { fontFamily: fonts.text, color: colors.onBrandTertiary, fontSize: fontSize.sm, fontWeight: '500' },
 
   gallery: { gap: spacing.md, paddingRight: spacing.xl },
   galleryImg: { width: 240, height: 300, backgroundColor: colors.surfaceSecondary },
 
   thingsList: { gap: spacing.lg },
   thingRow: { flexDirection: 'row', gap: spacing.lg },
-  thingNum: {
-    fontFamily: fonts.display,
-    fontSize: fontSize.xl,
-    color: colors.brandSecondary,
-    width: 32,
+  thingNum: { fontFamily: fonts.display, fontSize: fontSize.xl, color: colors.brandSecondary, width: 32 },
+  thingText: { flex: 1, fontFamily: fonts.text, fontSize: fontSize.base, color: colors.onSurface, lineHeight: 22 },
+
+  mapWrap: { height: 220, backgroundColor: colors.surfaceSecondary, overflow: 'hidden' },
+  mapLink: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    marginTop: spacing.md,
   },
-  thingText: {
-    flex: 1,
-    fontFamily: fonts.text,
-    fontSize: fontSize.base,
-    color: colors.onSurface,
-    lineHeight: 22,
+  mapLinkText: {
+    fontFamily: fonts.text, fontSize: fontSize.sm, color: colors.brand, fontWeight: '600',
   },
 
+  bookingCol: { gap: spacing.md },
+  bookingRow: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.lg,
+    padding: spacing.lg,
+    backgroundColor: colors.surfaceSecondary,
+  },
+  bookingIcon: {
+    width: 36, height: 36, borderRadius: 18,
+    backgroundColor: colors.brandTertiary,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  bookingTitle: { fontFamily: fonts.text, fontSize: fontSize.base, color: colors.onSurface, fontWeight: '600' },
+  bookingSubtitle: { fontFamily: fonts.text, fontSize: fontSize.sm, color: colors.muted, marginTop: 2 },
+
   actionBarWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border,
   },
-  actionBar: {
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-  },
+  actionBar: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   actionBtn: {
-    height: 52,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.sm,
+    height: 52, flexDirection: 'row',
+    justifyContent: 'center', alignItems: 'center', gap: spacing.sm,
   },
   actionBtnPrimary: { backgroundColor: colors.brand },
   actionBtnSecondary: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.brand },

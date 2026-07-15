@@ -15,11 +15,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { colors, fonts, fontSize, spacing } from '@/src/theme';
 import { api, Destination } from '@/src/api';
-import { useFavorites } from '@/src/hooks/use-favorites';
+import { useAuth } from '@/src/auth-context';
 
 export default function FavoritesScreen() {
   const router = useRouter();
-  const { favorites, toggle, loaded } = useFavorites();
+  const { favorites, toggleFavorite, state } = useAuth();
   const [all, setAll] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,6 +40,7 @@ export default function FavoritesScreen() {
   useEffect(() => { load(); }, [load]);
 
   const saved = all.filter((d) => favorites.includes(d.id));
+  const loaded = state !== 'loading';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']} testID="favorites-screen">
@@ -92,7 +93,7 @@ export default function FavoritesScreen() {
                 />
                 <Pressable
                   hitSlop={10}
-                  onPress={(e) => { e.stopPropagation(); toggle(d.id); }}
+                  onPress={(e) => { e.stopPropagation(); toggleFavorite(d.id); }}
                   style={styles.cardBookmark}
                   testID={`unsave-${d.id}`}
                 >
