@@ -101,10 +101,11 @@ export const api = {
     }),
 
   // AI Itinerary
-  itinerary: (req: ItineraryRequest) =>
+  itinerary: (req: ItineraryRequest, token: string) =>
     request<{ itinerary: string; days: number; session_id: string }>('/itinerary', {
       method: 'POST',
       body: JSON.stringify(req),
+      token,
     }),
 };
 

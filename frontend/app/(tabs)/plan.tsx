@@ -15,6 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fonts, fontSize, radius, spacing } from '@/src/theme';
 import { api, ItineraryRequest } from '@/src/api';
+import { useAuth } from '@/src/auth-context';
+import { useRouter } from 'expo-router';
 
 const INTERESTS = [
   'Backwaters', 'Beaches', 'Hill Stations', 'Wildlife',
@@ -34,6 +36,8 @@ const BUDGETS = [
 ] as const;
 
 export default function PlanScreen() {
+  const { state, token } = useAuth();
+  const router = useRouter();
   const [days, setDays] = useState(5);
   const [travelers, setTravelers] = useState(2);
   const [startingCity, setStartingCity] = useState('Kochi');
@@ -49,6 +53,7 @@ export default function PlanScreen() {
     setInterests((prev) => (prev.includes(i) ? prev.filter((x) => x !== i) : [...prev, i]));
 
   const generate = async () => {
+    if (!token) return;
     setLoading(true);
     setError(null);
     setItinerary(null);
@@ -60,7 +65,7 @@ export default function PlanScreen() {
         interests,
         travel_style: travelStyle,
         budget,
-      });
+      }, token);
       setItinerary(res.itinerary);
     } catch (e: any) {
       setError(e?.message ?? 'Something went wrong');
@@ -71,6 +76,32 @@ export default function PlanScreen() {
 
   if (itinerary) {
     return <ItineraryResultView itinerary={itinerary} days={days} onReset={() => { setItinerary(null); }} />;
+  }
+
+  // Gate: require sign-in for AI planner (protects LLM credits from abuse).
+  if (state !== 'loading' && state !== 'authenticated') {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']} testID="plan-gate">
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <View style={styles.header}>
+            <Text style={styles.kicker}>AI TRIP PLANNER · CLAUDE SONNET 4.5</Text>
+            <Text style={styles.title}>Plan your{'\n'}Kerala journey.</Text>
+            <Text style={styles.subtitle}>
+              Sign in to use the AI itinerary planner. This keeps our AI credits safe from
+              misuse and lets us save your generated trips to your account.
+            </Text>
+          </View>
+          <Pressable
+            style={styles.cta}
+            onPress={() => router.push('/(tabs)/profile')}
+            testID="plan-signin-cta"
+          >
+            <Feather name="log-in" size={16} color={colors.onBrandPrimary} />
+            <Text style={styles.ctaText}>Sign in to continue</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
   }
 
   return (

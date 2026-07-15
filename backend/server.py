@@ -4,9 +4,11 @@ from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 import os
+import re
+import time
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from typing import List, Optional, AsyncGenerator
 import uuid
 import json
@@ -59,12 +61,35 @@ class Category(BaseModel):
 
 
 class ItineraryRequest(BaseModel):
-    days: int = 5
-    interests: List[str] = []
-    travel_style: str = "balanced"  # relaxed / balanced / adventurous
-    budget: str = "mid-range"       # budget / mid-range / luxury
-    starting_city: str = "Kochi"
-    travelers: int = 2
+    days: int = Field(default=5, ge=2, le=14)
+    interests: List[str] = Field(default_factory=list, max_length=10)
+    travel_style: str = Field(default="balanced")
+    budget: str = Field(default="mid-range")
+    starting_city: str = Field(default="Kochi", min_length=1, max_length=60)
+    travelers: int = Field(default=2, ge=1, le=20)
+
+    @field_validator("travel_style")
+    @classmethod
+    def _style(cls, v: str) -> str:
+        if v not in {"relaxed", "balanced", "adventurous"}:
+            raise ValueError("invalid travel_style")
+        return v
+
+    @field_validator("budget")
+    @classmethod
+    def _budget(cls, v: str) -> str:
+        if v not in {"budget", "mid-range", "luxury"}:
+            raise ValueError("invalid budget")
+        return v
+
+    @field_validator("interests")
+    @classmethod
+    def _interests(cls, v: List[str]) -> List[str]:
+        clean = []
+        for item in v[:10]:
+            if isinstance(item, str) and 1 <= len(item) <= 40:
+                clean.append(item.strip())
+        return clean
 
 
 class SessionRequest(BaseModel):
@@ -310,6 +335,24 @@ async def require_user(request: Request) -> dict:
     return user
 
 
+# ---------- Simple in-memory rate limiter ----------
+# Protects paid/LLM endpoints from abuse. Not a substitute for a real gateway
+# limiter, but stops trivial spam and burst attacks within one process.
+_rate_bucket: dict = {}
+
+
+def _rate_limit(key: str, max_per_min: int = 6) -> None:
+    now = time.monotonic()
+    window = 60.0
+    bucket = _rate_bucket.get(key, [])
+    # drop old entries
+    bucket = [t for t in bucket if now - t < window]
+    if len(bucket) >= max_per_min:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded. Please try again in a minute.")
+    bucket.append(now)
+    _rate_bucket[key] = bucket
+
+
 # ---------- Destinations Routes ----------
 @api_router.get("/")
 async def root():
@@ -322,11 +365,13 @@ async def list_destinations(category: Optional[str] = None, q: Optional[str] = N
     if category and category != "all":
         query["category"] = category
     if q:
+        # Escape user input to prevent regex/ReDoS injection; cap length.
+        safe_q = re.escape(q.strip()[:80])
         query["$or"] = [
-            {"name": {"$regex": q, "$options": "i"}},
-            {"tagline": {"$regex": q, "$options": "i"}},
-            {"description": {"$regex": q, "$options": "i"}},
-            {"region": {"$regex": q, "$options": "i"}},
+            {"name": {"$regex": safe_q, "$options": "i"}},
+            {"tagline": {"$regex": safe_q, "$options": "i"}},
+            {"description": {"$regex": safe_q, "$options": "i"}},
+            {"region": {"$regex": safe_q, "$options": "i"}},
         ]
     docs = await db.destinations.find(query, {"_id": 0}).to_list(500)
     return [Destination(**d) for d in docs]
@@ -354,8 +399,11 @@ async def featured_destinations():
 
 # ---------- Auth Routes ----------
 @api_router.post("/auth/session")
-async def create_session(payload: SessionRequest):
+async def create_session(payload: SessionRequest, request: Request):
     """Exchange Emergent session_id for a session_token, upsert user, store session."""
+    # Rate limit by client IP to prevent session_id guessing/spam.
+    ip = request.client.host if request.client else "unknown"
+    _rate_limit(f"auth_session:{ip}", max_per_min=10)
     async with httpx.AsyncClient(timeout=15.0) as h:
         r = await h.get(
             "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data",
@@ -514,8 +562,14 @@ def _build_user_prompt(req: ItineraryRequest) -> str:
 
 
 @api_router.post("/itinerary")
-async def generate_itinerary(req: ItineraryRequest):
-    """Non-streaming itinerary generation using Claude Sonnet 4.5 via Emergent LLM key."""
+async def generate_itinerary(req: ItineraryRequest, request: Request):
+    """Itinerary generation using Claude Sonnet 4.5 via Emergent LLM key.
+
+    Requires authentication + per-user rate limit to prevent LLM credit abuse.
+    """
+    user = await require_user(request)
+    _rate_limit(f"itinerary:{user['user_id']}", max_per_min=6)
+
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
 
@@ -543,8 +597,14 @@ async def generate_itinerary(req: ItineraryRequest):
 
 
 @api_router.post("/itinerary/stream")
-async def stream_itinerary(req: ItineraryRequest):
-    """Server-sent-events streaming itinerary via Claude Sonnet 4.5."""
+async def stream_itinerary(req: ItineraryRequest, request: Request):
+    """Server-sent-events streaming itinerary via Claude Sonnet 4.5.
+
+    Requires authentication + per-user rate limit to prevent LLM credit abuse.
+    """
+    user = await require_user(request)
+    _rate_limit(f"itinerary_stream:{user['user_id']}", max_per_min=6)
+
     if not EMERGENT_LLM_KEY:
         raise HTTPException(status_code=500, detail="LLM key not configured")
 

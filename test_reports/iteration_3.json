@@ -1,0 +1,38 @@
+{
+  "summary": "Iteration 3 security-fix verification: 15/15 backend security tests pass and all frontend regressions verified. SEC-001a/b — POST /api/itinerary and /api/itinerary/stream without Authorization both return 401. SEC-001c..f — invalid body {days:100}, {travel_style:'lazy'}, {budget:'infinite'}, {travelers:99} all return 422 (Pydantic validators fire before auth). SEC-002 — .env, backend/.env, frontend/.env all match .gitignore rules (`git check-ignore -v` succeeds). SEC-003 — auth-pending mark/consume flag exists in /app/frontend/src/auth-pending.ts and is enforced in both web (window.location hash/search) and native (ExpoLinking) code paths in profile.tsx; deep-link session_id is only accepted after a fresh authPending.consume() returning true. SEC-004 — GET /api/destinations?q=(a+)+$ returns 200 in <100ms (server re.escapes user input and caps to 80 chars) and GET /api/destinations?q=munnar still returns Munnar. SEC-P3 — /api/auth/session is IP-rate-limited (10/min per process); 40 fake-session-id calls always trigger 429 with only 401/429 status codes (never 200). Regressions: GET /api/destinations returns 12 items, GET /api/categories returns 6, GET /api/auth/me and /api/favorites return 401 without token. Frontend regressions: Plan tab (unauthenticated) shows plan-gate with plan-signin-cta and hides the itinerary form; clicking plan-signin-cta navigates to /profile which shows signin-card. All 5 bottom tabs render (Explore, Plan, Map, Saved, Profile) and Explore/Map/Saved/Profile all still load. Profile 'Continue with Google' button triggers a full-page redirect on web — page navigated end-to-end to accounts.google.com via auth.emergentagent.com → demobackend.emergentagent.com, confirming window.location.href assignment fires as expected.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "root", "issue": "Console warning still present: 'props.pointerEvents is deprecated. Use style.pointerEvents' — carry-over from iterations 1 & 2, non-blocking."}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iteration3_security.py",
+    "/app/test_reports/pytest/iter3_results.xml"
+  ],
+  "action_items": [
+    "Optional: migrate remaining pointerEvents prop usage to style.pointerEvents to silence RNW deprecation warning (still open from prior iterations).",
+    "Optional hardening: /api/auth/session rate limit is in-memory per process; if backend ever scales to multiple pods, the effective per-IP limit becomes N*10/min. Consider a Redis-backed limiter or trust X-Forwarded-For if strict per-IP is required."
+  ],
+  "critical_code_review_comments": [
+    "server.py L338-353: _rate_limit uses time.monotonic() with a rolling 60s window per key — correct and cheap. It IS invoked before the httpx call in create_session so 429 fires without hitting the upstream OAuth server.",
+    "server.py L369: `safe_q = re.escape(q.strip()[:80])` correctly neutralises catastrophic-backtracking payloads like (a+)+$ before passing to Mongo $regex. Length cap prevents oversized regex DoS too.",
+    "server.py L63-92: ItineraryRequest validators (ge/le on days/travelers, enum-checks on travel_style/budget) run inside Pydantic which FastAPI evaluates BEFORE the Depends(require_user) chain, so validation errors correctly surface as 422 pre-auth. Confirmed by tests — that is the desired ordering because it avoids leaking auth state on obviously malformed inputs.",
+    "server.py L570 & L605: `user = await require_user(request)` correctly guards both /itinerary and /itinerary/stream; the per-user rate limit is layered on top (6/min).",
+    "frontend/src/auth-pending.ts: 5-minute TTL, mark on user tap only, consume on session_id return — good, correctly session-scoped on web (sessionStorage) and AsyncStorage on native. consume() clears the flag unconditionally so replay of the same link is blocked.",
+    "profile.tsx handles three deep-link paths (web location hash, native cold-start getInitialURL, native runtime addEventListener) and each one calls authPending.consume() and rejects if not ok — SEC-003 fix is complete and consistent.",
+    ".gitignore lines 34-39 cover .env, **/.env, backend/.env, frontend/.env and *.local variants — SEC-002 fix complete."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iteration3_security.py (new)"
+  ],
+  "success_rate": {"backend": "100% (15/15 iteration-3 security tests; prior iter1 & iter2 tests still pass)", "frontend": "100% of requested regressions verified"},
+  "seed_data_creation": "None. Backend auto-seeds 12 destinations + 6 categories on every startup — verified.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Three pytest files under /app/backend/tests/: test_kerala_api.py (MVP), test_iteration2.py (LLM itinerary + auth 401 + geo), test_iteration3_security.py (this iteration — SEC-001/002/003/004 + P3 rate limit + regressions). The rate-limit test uses up to 40 rapid POSTs to guarantee saturation across possible multi-pod ingress load balancing (single-pod = 429 at request 11; multi-pod tolerated up to 4 pods). If tests are re-run within 60s they may see immediate 429s — that is acceptable and asserts still pass (set(codes) ⊆ {401, 429}). Frontend testIDs added by main agent in this iteration: plan-gate, plan-signin-cta (only visible when auth state != authenticated). Plan form testIDs (plan-screen, days-stepper, etc.) are NOT reachable in automated tests anymore because there is no way to obtain a real Google session_token in headless mode — do NOT try. Verified the Google OAuth button in profile.tsx actually navigates on web by letting the click proceed and observing page.url land on accounts.google.com via auth.emergentagent.com → demobackend.emergentagent.com; do NOT attempt to complete Google sign-in.",
+  "rca_of_issue": "N/A — all four security findings (SEC-001..SEC-004) plus SEC-P3 verified as fixed. No new regressions."
+}

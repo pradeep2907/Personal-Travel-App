@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors, fonts, fontSize, spacing } from '@/src/theme';
 import { useAuth } from '@/src/auth-context';
+import { authPending } from '@/src/auth-pending';
 
 function parseSessionIdFromUrl(url: string | null | undefined): string | null {
   if (!url) return null;
@@ -32,10 +33,19 @@ export default function ProfileScreen() {
     if (id) {
       // Clean URL first
       try { window.history.replaceState(null, '', window.location.pathname); } catch {}
-      setSigning(true);
-      signInWithSessionId(id)
-        .catch((e) => setMessage(`Sign-in failed: ${e?.message ?? 'unknown'}`))
-        .finally(() => setSigning(false));
+      // Only accept the session_id if we recently initiated auth from this app.
+      // Guards against session-fixation via an unsolicited link.
+      (async () => {
+        const ok = await authPending.consume();
+        if (!ok) {
+          setMessage('Sign-in link was not initiated from this app. Please tap "Continue with Google" again.');
+          return;
+        }
+        setSigning(true);
+        try { await signInWithSessionId(id); }
+        catch (e: any) { setMessage(`Sign-in failed: ${e?.message ?? 'unknown'}`); }
+        finally { setSigning(false); }
+      })();
     }
   }, [signInWithSessionId]);
 
@@ -47,6 +57,11 @@ export default function ProfileScreen() {
       const initial = await ExpoLinking.getInitialURL();
       const id = parseSessionIdFromUrl(initial);
       if (id) {
+        const ok = await authPending.consume();
+        if (!ok) {
+          setMessage('Sign-in link was not initiated from this app. Please tap "Continue with Google" again.');
+          return;
+        }
         setSigning(true);
         try { await signInWithSessionId(id); }
         catch (e: any) { setMessage(`Sign-in failed: ${e?.message ?? 'unknown'}`); }
@@ -55,6 +70,11 @@ export default function ProfileScreen() {
       sub = ExpoLinking.addEventListener('url', async ({ url }) => {
         const sid = parseSessionIdFromUrl(url);
         if (sid) {
+          const ok = await authPending.consume();
+          if (!ok) {
+            setMessage('Sign-in link was not initiated from this app.');
+            return;
+          }
           setSigning(true);
           try { await signInWithSessionId(sid); }
           catch (e: any) { setMessage(`Sign-in failed: ${e?.message ?? 'unknown'}`); }
@@ -75,6 +95,10 @@ export default function ProfileScreen() {
           : ExpoLinking.createURL('');
       const authUrl = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
 
+      // Mark that WE initiated this auth attempt — only session_id returns
+      // matched to this flag are accepted (guards against session fixation).
+      await authPending.mark();
+
       if (Platform.OS === 'web') {
         // Full-page redirect on web
         if (typeof window !== 'undefined') window.location.href = authUrl;
@@ -85,12 +109,14 @@ export default function ProfileScreen() {
       if (result.type === 'success' && result.url) {
         const id = parseSessionIdFromUrl(result.url);
         if (id) {
+          // openAuthSessionAsync result is a trusted first-party return; consume the flag.
+          await authPending.consume();
           await signInWithSessionId(id);
         } else {
           setMessage('No session id returned. Please try again.');
         }
       } else if (result.type === 'cancel' || result.type === 'dismiss') {
-        // silent
+        await authPending.consume(); // clear the pending flag
       }
     } catch (e: any) {
       setMessage(`Sign-in failed: ${e?.message ?? 'unknown'}`);
