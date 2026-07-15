@@ -1,41 +1,57 @@
 # Kerala Best Places — Mobile Travel App
 
 ## Overview
-A curated mobile travel guide showcasing the most beautiful destinations in Kerala, India. Editorial magazine-style design with immersive photography and hand-written descriptions.
+Curated mobile travel guide for Kerala with editorial magazine design, AI itinerary planning, interactive map view, booking deep-links, and cross-device sync via Google Sign-in.
 
 ## Target Users
-Travelers planning a trip to Kerala; anyone curious to discover "God's Own Country".
+Travelers planning a Kerala trip who want a beautiful discovery experience plus an AI concierge.
 
-## Core Features
-- **Explore feed**: hero-featured destination + horizontally scrollable category chips (All / Hill Stations / Backwaters / Beaches / Heritage / Wildlife / Spiritual) + curated list of destinations.
-- **Destination detail**: full-bleed hero, about, highlights, gallery, numbered "things to do", how to reach, best time to visit, sticky "Save to Journey" action.
-- **Search**: debounced case-insensitive search across name/tagline/description/region + Trending chips.
-- **Favorites / Saved**: gallery of bookmarked destinations backed by AsyncStorage; empty state with CTA.
-- **Bottom tab navigation**: Explore · Search · Saved.
+## Feature Set (v2)
+
+### 1. Discover
+- **Explore** feed with featured hero + horizontal category chips (All / Hill Stations / Backwaters / Beaches / Heritage / Wildlife / Spiritual) + curated list.
+- **Search** (via header icon on Explore) with debounced results + trending chips.
+- **Destination detail**: hero, About, Highlights, Gallery, numbered Things to Do, mini-map with "Open in Maps", **Book a Stay** deep-links (Booking.com, Houseboats, Airbnb, MakeMyTrip), How to Reach, Best Time.
+
+### 2. AI Trip Planner (Plan tab)
+- Backed by **Anthropic Claude Sonnet 4.5** via Emergent LLM key.
+- Form controls: days (2-14), travelers (1-12), starting city, travel style (Relaxed/Balanced/Adventurous), budget (Budget/Mid-range/Luxury), interest chips.
+- Endpoints: `POST /api/itinerary` (non-streaming) + `POST /api/itinerary/stream` (SSE).
+- Renders editorial markdown itinerary in-app.
+
+### 3. Interactive Map (Map tab)
+- Native iOS/Android: `react-native-maps` with all 12 destination pins tappable → detail screen.
+- Web preview: fallback pin list with coordinates (react-native-maps has no web support).
+- Every destination has `latitude` / `longitude` in the DB.
+
+### 4. User accounts + cross-device sync (Profile tab)
+- **Emergent-managed Google Auth** — one-tap "Continue with Google" (web redirects, mobile uses `expo-web-browser` + `expo-secure-store`).
+- Backend endpoints: `POST /api/auth/session`, `GET /api/auth/me`, `POST /api/auth/logout`.
+- Server-side favorites: `GET/POST/DELETE /api/favorites`, `POST /api/favorites/sync` to merge local device favorites on first sign-in.
+- MongoDB TTL-indexed sessions (7 days).
 
 ## Data
-12 curated destinations (Munnar, Alleppey, Kochi, Varkala, Wayanad, Thekkady, Kovalam, Kumarakom, Guruvayur, Athirapally, Thrissur, Bekal) auto-seeded on backend startup with real Unsplash/Pexels imagery. 6 categories with dynamic counts.
+12 curated destinations with lat/lng + booking links + gallery + highlights + things_to_do + how_to_reach.
+6 categories with dynamic counts.
 
 ## Tech Stack
-- **Backend**: FastAPI + Motor (MongoDB) — endpoints under `/api`.
-- **Frontend**: Expo Router (file-based) + React Native + expo-image + expo-linear-gradient + AsyncStorage.
-- **Design**: "Editorial LIGHT" — cream surfaces (#FAF9F6), monsoon green brand (#325240), spice accent (#B26A42), Georgia/serif display, sharp-edged cards, generous magazine margins.
+- **Backend**: FastAPI + Motor (MongoDB) + emergentintegrations (Claude Sonnet 4.5) + httpx (Emergent auth session validation).
+- **Frontend**: Expo Router + expo-image + expo-linear-gradient + react-native-maps + expo-web-browser + expo-secure-store + AsyncStorage.
+- **Design**: "Editorial LIGHT" — cream surfaces (#FAF9F6), monsoon green brand (#325240), spice accent (#B26A42), Georgia/serif display, sharp-edged cards.
 
-## API Endpoints
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/api/` | Health |
-| GET | `/api/categories` | List categories |
-| GET | `/api/destinations?category=&q=` | List / filter / search |
-| GET | `/api/destinations/{id}` | Detail |
-| GET | `/api/featured` | Top-4 by rating |
+## Bottom Navigation
+Explore · Plan · Map · Saved · Profile (5 tabs)
 
-## No Auth
-Browse-only. Favorites are device-local (AsyncStorage).
+## Environment
+- `EMERGENT_LLM_KEY` in `/app/backend/.env` (universal key, deducts from user's Emergent balance).
+- Emergent Auth uses `https://auth.emergentagent.com/` — no additional keys required.
+
+## Known Limitations
+- `react-native-maps` requires a native dev build or Expo Go on device to render the actual map. Web preview shows a pin-list fallback.
+- Booking deep-links open external browser (Booking.com / Airbnb / MakeMyTrip search URLs) — no in-app booking flow.
 
 ## Future Enhancements
-- AI trip-planner ("Plan me a 5-day Kerala itinerary")
-- Interactive map view (`react-native-maps`)
-- User accounts & cross-device sync
-- Editorial articles / stories
-- Booking integration (hotels, houseboats)
+- Save/share generated itineraries per user
+- Push notifications for saved-destination weather + best-time reminders (opt-in, requires build)
+- Editorial articles + curator picks
+- In-app affiliate booking integration for revenue
