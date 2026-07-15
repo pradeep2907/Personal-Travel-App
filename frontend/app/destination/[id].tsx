@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Dimensions,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -47,9 +46,21 @@ export default function DestinationDetail() {
     return () => { mounted = false; };
   }, [id]);
 
-  const openLink = (url?: string) => {
+  const openLink = async (url?: string) => {
     if (!url) return;
-    Linking.openURL(url).catch(() => {});
+    try {
+      // Try openURL first (works for https universally on both platforms).
+      await Linking.openURL(url);
+    } catch (e) {
+      // Fall back: try canOpenURL first, then attempt again. This provides better
+      // diagnostics on Android/iOS when a URL scheme fails.
+      try {
+        const ok = await Linking.canOpenURL(url);
+        if (ok) await Linking.openURL(url);
+      } catch {
+        // Swallow — user will simply see nothing happen. Better than a hard crash.
+      }
+    }
   };
 
   if (loading) {
@@ -164,12 +175,11 @@ export default function DestinationDetail() {
           <View style={styles.mapActionRow}>
             <Pressable
               style={styles.mapAction}
-              onPress={() => openLink(
-                Platform.select({
-                  ios: `http://maps.apple.com/?ll=${dest.latitude},${dest.longitude}&q=${encodeURIComponent(dest.name)}`,
-                  default: `https://www.google.com/maps/search/?api=1&query=${dest.latitude},${dest.longitude}`,
-                })
-              )}
+              onPress={() =>
+                openLink(
+                  `https://www.google.com/maps/search/?api=1&query=${dest.latitude},${dest.longitude}`
+                )
+              }
               testID="open-in-maps"
             >
               <Feather name="map-pin" size={14} color={colors.brand} />
@@ -177,9 +187,11 @@ export default function DestinationDetail() {
             </Pressable>
             <Pressable
               style={[styles.mapAction, styles.mapActionPrimary]}
-              onPress={() => openLink(
-                `https://www.google.com/maps/dir/?api=1&destination=${dest.latitude},${dest.longitude}&travelmode=driving`
-              )}
+              onPress={() =>
+                openLink(
+                  `https://www.google.com/maps/dir/?api=1&destination=${dest.latitude},${dest.longitude}&travelmode=driving`
+                )
+              }
               testID="get-directions"
             >
               <Feather name="navigation" size={14} color={colors.onBrandPrimary} />

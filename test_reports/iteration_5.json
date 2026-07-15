@@ -1,0 +1,29 @@
+{
+  "summary": "Iteration 5 — frontend-only bug-fix verification for destination detail 'Open in Maps' and 'Get Directions' buttons. Both buttons now emit HTTPS Google Maps universal URLs and are captured by window.open on the web preview. Verified on /destination/munnar and /destination/alleppey with the exact coordinate prefixes required. Route Planner regression (open-google-maps-btn) still opens https://www.google.com/maps/dir/?api=1&origin=... with both selected coordinates. Bottom tab bar still shows all 5 tabs (Explore, Plan, Route, Saved, Profile) at 390x844 without overlapping content. No maps.apple.com URLs and no plain-HTTP URLs were emitted. The Platform import was correctly removed from destination/[id].tsx.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [],
+    "react_native_issues": [
+      {"component": "map.tsx shadow* props", "issue": "Console warning: 'shadow*' style props are deprecated. Use 'boxShadow'. Non-blocking. Reference: /app/frontend/app/(tabs)/map.tsx (styles.actionBtn shadowColor/shadowOffset/shadowOpacity/shadowRadius)"},
+      {"component": "map.tsx pointerEvents prop", "issue": "Console warning: props.pointerEvents is deprecated. Use style.pointerEvents. Reference: /app/frontend/app/(tabs)/map.tsx (View with pointerEvents=\"box-none\" on the sticky action bar)"}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional / cleanup only) Migrate shadow* props to boxShadow in map.tsx actionBtn style to silence RN Web deprecation warning.",
+    "(Optional / cleanup only) Move pointerEvents=\"box-none\" from View prop into style.pointerEvents on the route-action-bar container in map.tsx."
+  ],
+  "critical_code_review_comments": [
+    "destination/[id].tsx: openLink is correctly async with a canOpenURL fallback and HTTPS-only Google Maps URLs; the previously offending Platform.select branch that returned http://maps.apple.com is gone and the Platform import was removed as claimed.",
+    "map.tsx: buildGoogleMapsRouteUrl uses URLSearchParams which URL-encodes the comma in origin/destination (e.g. 10.0889%2C77.0595). This is functionally equivalent for Google Maps but differs cosmetically from destination detail URLs — worth being aware of but no fix required."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only run)", "frontend": "100% (4/4 scenarios: munnar buttons, alleppey buttons, route planner regression, bottom tabs regression)"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Use page.add_init_script to hook window.open before navigating — Expo Web's Linking.openURL routes through window.open on web, so this cleanly captures outgoing URLs. Base URL is https://kerala-travel-guide-2.preview.emergentagent.com. Destinations verified: munnar (10.0889,77.0595), alleppey (9.4981,76.3388). Route planner testIDs: toggle-stop-<id>, open-google-maps-btn. Destination detail testIDs: open-in-maps, get-directions.",
+  "rca_of_issue": "Original bug: iOS branch of the Open in Maps Platform.select returned http://maps.apple.com/... . iOS App Transport Security blocks plain-HTTP schemes at Linking.openURL, silently swallowing the tap. On web preview the maps.apple.com HTTP URL would also often be blocked or produce mixed-content issues. Fix applied by main agent (verified this iteration): both buttons now return https-only https://www.google.com/maps/search/?api=1&query=<lat>,<lng> and https://www.google.com/maps/dir/?api=1&destination=<lat>,<lng>&travelmode=driving universal URLs; openLink is async with a canOpenURL fallback; Platform import removed."
+}
