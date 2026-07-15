@@ -20,6 +20,7 @@ type Props = {
     longitudeDelta: number;
   };
   interactive?: boolean;
+  selectedIds?: string[]; // ordered list — selected pins draw in brand color
 };
 
 // Kerala center default
@@ -30,7 +31,11 @@ const DEFAULT_REGION = {
   longitudeDelta: 4.5,
 };
 
-export default function DestinationMap({ points, initialRegion, interactive = true }: Props) {
+export default function DestinationMap({
+  points, initialRegion, interactive = true, selectedIds,
+}: Props) {
+  const selectedSet = new Set(selectedIds ?? []);
+
   return (
     <View style={styles.container}>
       <MapView
@@ -42,15 +47,25 @@ export default function DestinationMap({ points, initialRegion, interactive = tr
         pitchEnabled={false}
         rotateEnabled={false}
       >
-        {points.map((p) => (
-          <Marker
-            key={p.id}
-            coordinate={{ latitude: p.latitude, longitude: p.longitude }}
-            title={p.name}
-            pinColor={Platform.OS === 'ios' ? colors.brand : undefined}
-            onPress={p.onPress}
-          />
-        ))}
+        {points.map((p) => {
+          const idx = selectedIds ? selectedIds.indexOf(p.id) : -1;
+          const isSelected = selectedSet.has(p.id);
+          const title = idx >= 0 ? `${idx + 1}. ${p.name}` : p.name;
+          return (
+            <Marker
+              key={p.id}
+              coordinate={{ latitude: p.latitude, longitude: p.longitude }}
+              title={title}
+              // Android accepts any hex; iOS accepts a fixed palette — force brand green on Android when selected.
+              pinColor={
+                isSelected
+                  ? (Platform.OS === 'android' ? colors.brand : 'green')
+                  : (Platform.OS === 'ios' ? colors.brandSecondary : undefined)
+              }
+              onPress={p.onPress}
+            />
+          );
+        })}
       </MapView>
     </View>
   );

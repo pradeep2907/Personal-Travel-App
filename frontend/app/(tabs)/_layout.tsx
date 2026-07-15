@@ -1,8 +1,13 @@
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '@/src/theme';
 
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+  // Respect Android gesture-nav / home-indicator so tabs never overlap OS chrome.
+  const bottomPad = Math.max(insets.bottom, 8);
+
   return (
     <Tabs
       screenOptions={{
@@ -11,8 +16,8 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 70,
-          paddingBottom: 10,
+          height: 60 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 8,
         },
         tabBarActiveTintColor: colors.brandPrimary,
@@ -42,8 +47,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="map"
         options={{
-          title: 'Map',
-          tabBarIcon: ({ color, size }) => <Feather name="map" size={size} color={color} />,
+          title: 'Route',
+          tabBarIcon: ({ color, size }) => <Feather name="navigation" size={size} color={color} />,
         }}
       />
       <Tabs.Screen

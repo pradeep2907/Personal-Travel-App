@@ -161,19 +161,31 @@ export default function DestinationDetail() {
               interactive
             />
           </View>
-          <Pressable
-            style={styles.mapLink}
-            onPress={() => openLink(
-              Platform.select({
-                ios: `http://maps.apple.com/?ll=${dest.latitude},${dest.longitude}&q=${encodeURIComponent(dest.name)}`,
-                default: `https://www.google.com/maps/search/?api=1&query=${dest.latitude},${dest.longitude}`,
-              })
-            )}
-            testID="open-in-maps"
-          >
-            <Feather name="external-link" size={14} color={colors.brand} />
-            <Text style={styles.mapLinkText}>Open in Maps</Text>
-          </Pressable>
+          <View style={styles.mapActionRow}>
+            <Pressable
+              style={styles.mapAction}
+              onPress={() => openLink(
+                Platform.select({
+                  ios: `http://maps.apple.com/?ll=${dest.latitude},${dest.longitude}&q=${encodeURIComponent(dest.name)}`,
+                  default: `https://www.google.com/maps/search/?api=1&query=${dest.latitude},${dest.longitude}`,
+                })
+              )}
+              testID="open-in-maps"
+            >
+              <Feather name="map-pin" size={14} color={colors.brand} />
+              <Text style={styles.mapActionText}>Open in Maps</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.mapAction, styles.mapActionPrimary]}
+              onPress={() => openLink(
+                `https://www.google.com/maps/dir/?api=1&destination=${dest.latitude},${dest.longitude}&travelmode=driving`
+              )}
+              testID="get-directions"
+            >
+              <Feather name="navigation" size={14} color={colors.onBrandPrimary} />
+              <Text style={[styles.mapActionText, styles.mapActionTextPrimary]}>Get Directions</Text>
+            </Pressable>
+          </View>
         </Section>
 
         {/* Book a stay */}
@@ -352,13 +364,24 @@ const styles = StyleSheet.create({
   thingText: { flex: 1, fontFamily: fonts.text, fontSize: fontSize.base, color: colors.onSurface, lineHeight: 22 },
 
   mapWrap: { height: 220, backgroundColor: colors.surfaceSecondary, overflow: 'hidden' },
-  mapLink: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+  mapActionRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
     marginTop: spacing.md,
   },
-  mapLinkText: {
+  mapAction: {
+    flex: 1,
+    height: 44,
+    flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center',
+    gap: spacing.xs,
+    borderWidth: 1, borderColor: colors.brand,
+  },
+  mapActionPrimary: { backgroundColor: colors.brand, borderColor: colors.brand },
+  mapActionText: {
     fontFamily: fonts.text, fontSize: fontSize.sm, color: colors.brand, fontWeight: '600',
   },
+  mapActionTextPrimary: { color: colors.onBrandPrimary },
 
   bookingCol: { gap: spacing.md },
   bookingRow: {
